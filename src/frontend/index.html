@@ -1,0 +1,82 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>BookGen - Minimal UI</title>
+  </head>
+  <body>
+    <h1>BookGen - Create Title</h1>
+    <form id="titleForm">
+      <label>Title: <input name="title" required /></label><br/>
+      <label>Notes (before): <textarea name="notes_on_outline_before"></textarea></label><br/>
+      <label>Notes (after): <textarea name="notes_on_outline_after"></textarea></label><br/>
+      <button type="submit">Create & Generate Outline</button>
+    </form>
+
+    <h2>Result</h2>
+    <pre id="result"></pre>
+    <div id="chaptersArea" style="display:none">
+      <h2>Chapters</h2>
+      <button id="createChapters">Create chapters from outline</button>
+      <ul id="chaptersList"></ul>
+    </div>
+
+    <script>
+      const form = document.getElementById('titleForm')
+      const result = document.getElementById('result')
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault()
+        const fd = new FormData(form)
+        const body = Object.fromEntries(fd.entries())
+        // create title
+        const create = await fetch('/titles', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)})
+        const cc = await create.json()
+        result.textContent = 'Created: ' + JSON.stringify(cc) + '\n'
+        if (cc.id) {
+          const gen = await fetch(`/titles/${cc.id}/generate_outline`, {method:'POST'})
+          const g = await gen.json()
+          result.textContent += JSON.stringify(g, null, 2)
+          // show chapters area
+          document.getElementById('chaptersArea').style.display = 'block'
+          const createBtn = document.getElementById('createChapters')
+          createBtn.onclick = async () => {
+            const res = await fetch(`/titles/${cc.id}/create_chapters`, {method:'POST'})
+            const json = await res.json()
+            result.textContent += '\nChapters created: ' + JSON.stringify(json.chapters, null, 2)
+            loadChapters(cc.id)
+          }
+        }
+      }
+
+      async function loadChapters(id) {
+        const res = await fetch(`/titles/${id}/chapters`)
+        const j = await res.json()
+        const ul = document.getElementById('chaptersList')
+        ul.innerHTML = ''
+        for (const ch of j.chapters) {
+          const li = document.createElement('li')
+          li.textContent = `#${ch.chapter_number} ${ch.chapter_title} [notes_status=${ch.notes_status}] `
+          const genBtn = document.createElement('button')
+          genBtn.textContent = 'Generate'
+          genBtn.onclick = async () => {
+            const g = await fetch(`/titles/${id}/chapters/${ch.chapter_number}/generate`, {method:'POST'})
+            const gj = await g.json()
+            result.textContent += '\nGenerated chapter ' + ch.chapter_number + ':\n' + (gj.chapter_text || gj)
+          }
+          const notesBtn = document.createElement('button')
+          notesBtn.textContent = 'Add Notes'
+          notesBtn.onclick = async () => {
+            const notes = prompt('Enter notes (leave blank to mark no)')
+            const status = notes ? 'yes' : 'no_notes_needed'
+            await fetch(`/titles/${id}/chapters/${ch.chapter_number}/notes`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({notes_status: status, notes})})
+            alert('Notes saved')
+          }
+          li.appendChild(genBtn)
+          li.appendChild(notesBtn)
+          ul.appendChild(li)
+        }
+      }
+      })
+    </script>
+  </body>
+</html>
