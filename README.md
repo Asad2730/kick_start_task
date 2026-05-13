@@ -27,8 +27,13 @@ From the **project root** (where `docker-compose.yml` is):
 docker compose up --build
 ```
 
-- **API / docs:** http://localhost:8000/docs  
+- **API (Swagger):** http://localhost:8000/docs  
 - **Next.js UI:** http://localhost:3000  
+- **Database GUI (Adminer):** http://localhost:8080 — System: **PostgreSQL**, Server: **`db`**, Username **`postgres`**, Password **`postgres`**, Database **`books`**.
+
+**Data persistence:** Postgres files live in the Docker volume **`db_data`**. `docker compose down` **keeps** your data; only `docker compose down -v` **deletes** the volume and wipes the DB.
+
+**Portainer (`https://localhost:9443`):** often slow or awkward on Windows (HTTPS cert, socket). Use **Docker Desktop** for container management and **Adminer** (above) for browsing tables.
 
 Compose loads **`.env`** via `env_file` for `backend` and `web`, and substitutes `${VAR}` from `.env` for the backend `environment` block.
 

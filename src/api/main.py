@@ -19,7 +19,18 @@ from app.notifications import notify
 from app.postgres_repo import PostgresRepo
 from app.research import fetch_research_context
 
-app = FastAPI(title="BookGen API", version="0.2.0")
+app = FastAPI(
+    title="BookGen API",
+    version="0.2.0",
+    description=(
+        "**Docker Compose — quick links**\n\n"
+        "- **API docs (Swagger):** http://localhost:8000/docs\n"
+        "- **Editor UI (Next.js):** http://localhost:3000\n"
+        "- **Database GUI (Adminer):** http://localhost:8080\n\n"
+        "**Adminer:** choose *PostgreSQL*, Server `db`, Username `postgres`, Password `postgres`, Database `books`.\n\n"
+        "Postgres files live in Docker volume `db_data` (only `docker compose down -v` deletes that data)."
+    ),
+)
 
 app.add_middleware(
     CORSMiddleware,
